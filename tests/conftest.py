@@ -181,7 +181,8 @@ def run_slim(recipe, out_dir, recipe_dir="test_recipes", species=None, **kwargs)
     with open(os.path.join(out_dir, "SLiM_run_output.log"), "w") as out:
         retval = subprocess.call(cmd, stderr=subprocess.STDOUT, stdout=out)
     if retval != 0:
-        errmsg = f"Could not run {' '.join(cmd)}"
+        errmsg = f"Could not run {' '.join(cmd)}\n"
+        errmsg += f" failed with return value {retval}."
         errline = False
         with open(os.path.join(out_dir, "SLiM_run_output.log")) as err:
             for line in err:
@@ -213,6 +214,44 @@ def _dict_to_eidos(d):
         + ")"
     )
     return txt
+
+
+def iter_get_msprime_examples():
+    # NOTE: we use DTWF below to avoid rounding of floating-point times
+    # that occur with a continuous-time simulator
+    seed = 6
+    mutrate = 0.01
+    for n in [2, 20]:
+        for recrate in [0.0, 0.01]:
+            ts = msprime.sim_ancestry(
+                n,
+                recombination_rate=recrate,
+                population_size=10,
+                sequence_length=200,
+                random_seed=seed,
+                model="dtwf",
+            )
+            yield ts
+            mts = msprime.sim_mutations(
+                ts, model=msprime.SLiMv6MutationModel(), rate=mutrate
+            )
+            yield mts
+            seed += 1
+            demography = msprime.Demography()
+            demography.add_population(name="A", initial_size=20)
+            demography.add_population(name="B", initial_size=30)
+            demography.add_population(name="C", initial_size=10)
+            demography.add_population_split(time=5, derived=["A", "B"], ancestral="C")
+            ts = msprime.sim_ancestry(
+                {"A": n, "B": n},
+                demography=demography,
+                recombination_rate=recrate,
+                sequence_length=250,
+                random_seed=seed,
+                model="dtwf",
+            )
+            yield ts
+            seed += 1
 
 
 class HelperFunctions:
@@ -288,43 +327,8 @@ class HelperFunctions:
 
     @staticmethod
     def get_msprime_examples():
-        # NOTE: we use DTWF below to avoid rounding of floating-point times
-        # that occur with a continuous-time simulator
-        seed = 6
-        mutrate = 0.01
-        for n in [2, 20]:
-            for recrate in [0.0, 0.01]:
-                ts = msprime.sim_ancestry(
-                    n,
-                    recombination_rate=recrate,
-                    population_size=10,
-                    sequence_length=200,
-                    random_seed=seed,
-                    model="dtwf",
-                )
-                yield ts
-                mts = msprime.sim_mutations(
-                    ts, model=msprime.SLiMv6MutationModel(), rate=mutrate
-                )
-                yield mts
-                seed += 1
-                demography = msprime.Demography()
-                demography.add_population(name="A", initial_size=20)
-                demography.add_population(name="B", initial_size=30)
-                demography.add_population(name="C", initial_size=10)
-                demography.add_population_split(
-                    time=5, derived=["A", "B"], ancestral="C"
-                )
-                ts = msprime.sim_ancestry(
-                    {"A": n, "B": n},
-                    demography=demography,
-                    recombination_rate=recrate,
-                    sequence_length=250,
-                    random_seed=seed,
-                    model="dtwf",
-                )
-                yield ts
-                seed += 1
+        # pytest doesn't like generators any more
+        return list(iter_get_msprime_examples())
 
 
 @pytest.fixture

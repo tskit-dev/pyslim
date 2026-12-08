@@ -14,4 +14,4 @@ jobs:
     uses: tskit-dev/.github/.github/workflows/docs.yml@v22
     with:
       install-slim: true
-      install-slim-branch: "multitrait"
+      # install-slim-branch: "multitrait"

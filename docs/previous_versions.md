@@ -50,7 +50,7 @@ In particular:
       as an alternative to the tree sequence.
 
 2. If you are using `msprime` to generate mutations, you need to use
-{class}`msprime.SLiMv6MutationModel` instead of {class}`msprime.SLiMMutationModel`.
+{class}`msprime.SLiMv6MutationModel` instead of `msprime.SLiMMutationModel`.
 You also now need to use {func}`.add_mutation_metadata` after generating
 mutations to add the information about these that SLiM expects to top-level
 metadata. For instance:
@@ -66,8 +66,8 @@ ts = pyslim.add_mutation_metadata(
 )
 ```
 Furthermore, the ``mutation_type`` argument to {func}`.add_mutation_metadata`
-replaces the previous ``type`` argument to {class}`msprime.SLiMMutationModel`.
-If you add (old-style) {class}`msprime.SLiMMutationModel` mutations to an annotated
+replaces the previous ``type`` argument to `msprime.SLiMMutationModel`.
+If you add (old-style) `msprime.SLiMMutationModel` mutations to an annotated
 tree sequence, then *nothing will fail*, except that you'll get nonsensical
 SLiM mutation IDs (such as -2449958197306327040). This will throw a warning
 on {func}`.add_mutation_metadata`, however.

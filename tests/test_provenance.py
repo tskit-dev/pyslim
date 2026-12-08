@@ -13,7 +13,7 @@ import tskit
 import pyslim
 import tests
 
-from .recipe_specs import recipe_eq
+from .recipe_specs import arbitrary_recipe, recipe_eq
 
 # *Note:* it is now deprecated to extract information from provenance,
 # but we still need to do it, to be able to load old file versions.
@@ -555,7 +555,7 @@ class TestProvenance(tests.PyslimTestCase):
                 if t.parent(u) != tskit.NULL:
                     assert t.branch_length(u) == pt.branch_length(u)
 
-    @pytest.mark.parametrize("recipe", [next(recipe_eq())], indirect=True)
+    @pytest.mark.parametrize("recipe", [arbitrary_recipe()], indirect=True)
     def test_current_format(self, recipe):
         for _, ts in recipe["ts"].items():
             uts = pyslim.update(ts)

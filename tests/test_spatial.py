@@ -9,7 +9,7 @@ import tskit
 import pyslim
 import tests
 
-from .recipe_specs import recipe_eq
+from .recipe_specs import arbitrary_recipe, recipe_eq
 
 
 class TestPopulationSize(tests.PyslimTestCase):
@@ -99,7 +99,7 @@ class TestPopulationSize(tests.PyslimTestCase):
                 )
                 assert np.allclose(popsize1, popsize0)
 
-    @pytest.mark.parametrize("recipe", [next(recipe_eq("everyone"))], indirect=True)
+    @pytest.mark.parametrize("recipe", [arbitrary_recipe("everyone")], indirect=True)
     def test_errors(self, recipe):
         for _, ts in recipe["ts"].items():
             x_bins = [0, 1.0]
@@ -114,7 +114,7 @@ class TestPopulationSize(tests.PyslimTestCase):
                     )
 
     @pytest.mark.parametrize(
-        "recipe", [next(recipe_eq("pedigree", "WF"))], indirect=True
+        "recipe", [arbitrary_recipe("pedigree", "WF")], indirect=True
     )
     def test_mismatched_remembered_stage(self, recipe):
         for _, ts in recipe["ts"].items():

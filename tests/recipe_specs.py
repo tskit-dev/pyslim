@@ -294,11 +294,18 @@ def recipe_eq(*keys, exclude=None):
     """
     if isinstance(exclude, str) or exclude is None:
         exclude = [exclude]
-    return (
+    return [
         k
         for k, v in recipe_specs.items()
         if (all(u not in v for u in exclude) and all(kk in v for kk in keys))
-    )
+    ]
+
+
+def arbitrary_recipe(*keys, exclude=None):
+    """
+    Return an arbitrary recipe matching the given conditions.
+    """
+    return recipe_eq(*keys, exclude=exclude)[0]
 
 
 # These SLiM scripts read in an existing trees file; the "input" gives a key in the
@@ -352,8 +359,12 @@ def restarted_recipe_eq(*keys):
     those restarted recipes whose spec contains the specified keys.
     If key is empty, return all of them.
     """
-    for k, v in restarted_recipe_specs.items():
-        for ik, iv in v.items():
-            if all(kk in iv for kk in keys):
-                assert ik in recipe_specs  # we need a valid input recipe
-                yield (k, ik)
+    out = [
+        (k, ik)
+        for k, v in restarted_recipe_specs.items()
+        for ik, iv in v.items()
+        if all(kk in iv for kk in keys)
+    ]
+    for _, ik in out:
+        assert ik in recipe_specs  # we need a valid input recipe
+    return out

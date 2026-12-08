@@ -18,7 +18,7 @@ initialize()
 }
 
 early() {
-    defineGlobal("MUTS", c(MUTS, sim.mutations));
+    defineGlobal("MUTS", unique(c(MUTS, sim.mutations)));
 }
 
 10 late() {
