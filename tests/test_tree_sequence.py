@@ -15,7 +15,7 @@ import tskit
 import pyslim
 import tests
 
-from .recipe_specs import recipe_eq, restarted_recipe_eq
+from .recipe_specs import arbitrary_recipe, recipe_eq, restarted_recipe_eq
 
 
 def run_with_ts_metadata(f, ts_metadata, *args, **kwargs):
@@ -91,7 +91,7 @@ class TestMutationMetadata(tests.PyslimTestCase):
                 assert x in md2
                 self.assert_trait_metadata_equal(md1[x], md2[x])
 
-    @pytest.mark.parametrize("recipe", [next(recipe_eq())], indirect=True)
+    @pytest.mark.parametrize("recipe", [arbitrary_recipe()], indirect=True)
     def test_check(self, recipe):
         for _, ts in recipe["ts"].items():
             assert ts.num_mutations > 5
@@ -294,7 +294,7 @@ class TestRecapitate(tests.PyslimTestCase):
             assert np.all(tables.nodes.population[anc_nodes] == pop.id)
 
     # Just test on the first recipe
-    @pytest.mark.parametrize("recipe", [next(recipe_eq())], indirect=True)
+    @pytest.mark.parametrize("recipe", [arbitrary_recipe()], indirect=True)
     def test_recapitate_errors(self, recipe):
         ts = list(recipe["ts"].values())[0]
         with pytest.raises(
@@ -430,7 +430,7 @@ class TestRecapitate(tests.PyslimTestCase):
 class TestIndividualAges(tests.PyslimTestCase):
     # tests for individuals_alive_at and individual_ages_at
 
-    @pytest.mark.parametrize("recipe", [next(recipe_eq("everyone"))], indirect=True)
+    @pytest.mark.parametrize("recipe", [arbitrary_recipe("everyone")], indirect=True)
     def test_errors(self, recipe):
         for _, ts in recipe["ts"].items():
             for stage in ["abcd", 10, []]:
@@ -441,9 +441,7 @@ class TestIndividualAges(tests.PyslimTestCase):
                 with pytest.raises(ValueError):
                     pyslim.individual_ages_at(ts, 0, stage=stage)
 
-    @pytest.mark.parametrize(
-        "recipe", [next(recipe_eq("pedigree", "WF"))], indirect=True
-    )
+    @pytest.mark.parametrize("recipe", [recipe_eq("pedigree", "WF")[0]], indirect=True)
     def test_mismatched_remembered_stage(self, recipe):
         for _, ts in recipe["ts"].items():
             if "remembered_early" in recipe:
@@ -970,7 +968,7 @@ class TestReferenceSequence(tests.PyslimTestCase):
                                 b = mut_metadata[k]["nucleotide"]
                     assert a == b
 
-    @pytest.mark.parametrize("recipe", [next(recipe_eq("nucleotides"))], indirect=True)
+    @pytest.mark.parametrize("recipe", [arbitrary_recipe("nucleotides")], indirect=True)
     def test_nucleotide_at_without_mut_metadata(self, recipe):
         random.seed(23)
         for _, ts in recipe["ts"].items():
@@ -1319,7 +1317,7 @@ class TestConvertNucleotides(tests.PyslimTestCase):
 class TestDeprecations(tests.PyslimTestCase):
     # test on one arbitrary recipe
     @pytest.mark.skip(reason="TODO")
-    @pytest.mark.parametrize("recipe", [next(recipe_eq())], indirect=True)
+    @pytest.mark.parametrize("recipe", [arbitrary_recipe()], indirect=True)
     def test_slim_tree_sequence(self, recipe):
         ts = list(recipe["ts"].values())[0]
         with pytest.warns(FutureWarning):
@@ -1369,7 +1367,7 @@ class TestVacancy(tests.PyslimTestCase):
             ignore_provenance=True,
         )
 
-    @pytest.mark.parametrize("recipe", [next(recipe_eq())], indirect=True)
+    @pytest.mark.parametrize("recipe", [arbitrary_recipe()], indirect=True)
     def test_chromosome_index_errors(self, recipe):
         ts = list(recipe["ts"].values())[0]
         # no SLiM > this_chromosome key
@@ -1388,7 +1386,7 @@ class TestVacancy(tests.PyslimTestCase):
         with pytest.raises(ValueError, match="in top-level metadata"):
             pyslim.remove_vacant(tables.tree_sequence())
 
-    @pytest.mark.parametrize("recipe", [next(recipe_eq("Y"))], indirect=True)
+    @pytest.mark.parametrize("recipe", [arbitrary_recipe("Y")], indirect=True)
     def test_restore_vacant_bad_nodes(self, recipe):
         ts = pyslim.remove_vacant(list(recipe["ts"].values())[0])
         tables = ts.dump_tables()
@@ -1410,7 +1408,7 @@ class TestVacancy(tests.PyslimTestCase):
             _ = pyslim.restore_vacant(tables.tree_sequence())
 
     @pytest.mark.parametrize(
-        "recipe", [next(recipe_eq("multichrom", "X", "Y"))], indirect=True
+        "recipe", [arbitrary_recipe("multichrom", "X", "Y")], indirect=True
     )
     def test_multiple_remove_vacant_warning(self, recipe):
         done = 0
@@ -1514,7 +1512,7 @@ class TestVacancy(tests.PyslimTestCase):
             pyslim.restore_vacant_tables(rtables)
             self.verify_restore_vacant(ts, rtables.tree_sequence())
 
-    @pytest.mark.parametrize("recipe", [next(recipe_eq("multichrom"))], indirect=True)
+    @pytest.mark.parametrize("recipe", [arbitrary_recipe("multichrom")], indirect=True)
     def test_multiple_restore_vacant(self, recipe):
         # restore_vacant( ) should be idempotent
         for _, ts in recipe["ts"].items():
@@ -1533,7 +1531,7 @@ class TestFlags(tests.PyslimTestCase):
         assert ~pyslim.INDIVIDUAL_REMEMBERED > 0
         assert ~pyslim.INDIVIDUAL_RETAINED > 0
 
-    @pytest.mark.parametrize("recipe", [next(recipe_eq("multichrom"))], indirect=True)
+    @pytest.mark.parametrize("recipe", [arbitrary_recipe("multichrom")], indirect=True)
     def test_alive_not_alive(self, recipe):
         for flag in (
             pyslim.INDIVIDUAL_ALIVE,

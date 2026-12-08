@@ -14,7 +14,7 @@ import tskit
 import pyslim
 import tests
 
-from .recipe_specs import recipe_eq
+from .recipe_specs import arbitrary_recipe, recipe_eq
 
 
 def assert_nan_equal(a, b):
@@ -189,7 +189,7 @@ class TestMetadataSchemas(tests.PyslimTestCase):
 
 
 class TestTreeSequenceMetadata(tests.PyslimTestCase):
-    arbitrary_recipe = [next(recipe_eq())]  # for testing any one recipe
+    arbitrary_recipe = [arbitrary_recipe()]  # for testing any one recipe
 
     def validate_slim_metadata(self, t):
         # t could be tables or a tree sequence
