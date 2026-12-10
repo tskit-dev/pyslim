@@ -7,6 +7,9 @@ SLiM is support for traits, which accompanied a number of changes to metadata,
 particularly mutation metadata. For more information see
 https://tskit.dev/pyslim/docs/latest/previous_versions.html
 
+Note that SLiM v6.0 had a bug which created segfault when reading in tree
+sequences in some circumstances, so you should be using >=v6.0.1.
+
 
 **Breaking changes**:
 

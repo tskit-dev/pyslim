@@ -441,7 +441,9 @@ class TestIndividualAges(tests.PyslimTestCase):
                 with pytest.raises(ValueError):
                     pyslim.individual_ages_at(ts, 0, stage=stage)
 
-    @pytest.mark.parametrize("recipe", [recipe_eq("pedigree", "WF")[0]], indirect=True)
+    @pytest.mark.parametrize(
+        "recipe", [arbitrary_recipe("pedigree", "WF")], indirect=True
+    )
     def test_mismatched_remembered_stage(self, recipe):
         for _, ts in recipe["ts"].items():
             if "remembered_early" in recipe:
