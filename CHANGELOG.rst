@@ -4,6 +4,15 @@
 
 In development.
 
+**Bugfixes**:
+
+- ``pyslim.next_slim_mutation_id`` now looks at top-level metadata, not just
+  mutation metadata. Previously, if a tree sequence contained top-level
+  metadata entries with SLiM ID larger than the largest referenced by
+  mutations, adding of subsequent mutations with msprime could erroneously
+  refer to those metadata entries. 
+  (:issue:`465`, :pr:`466`, :user:`petrelharp`, :user:`andrewkern`)
+
 
 **********************
 [1.2.0] - 2026-12-08
