@@ -12,6 +12,7 @@ from .slim_metadata import (
     is_current_version,
     set_metadata_schemas,
     set_tree_sequence_metadata,
+    slim_metadata_schemas,
 )
 from .slim_tree_sequence import mutation_metadata
 from .util import unique_labels_by_group
@@ -375,7 +376,7 @@ def recapitate(ts, ancestral_Ne=None, *, keep_vacant=False, **kwargs):
         # if we need to subtract one or two.  Consistency checking this
         # requires looping over all the trees, unfortunately, but it avoids
         # some common errors.
-        root_times = set([ts.node(n).time for t in ts.trees() for n in t.roots])
+        root_times = {ts.node(n).time for t in ts.trees() for n in t.roots}
         if len(root_times) > 1:
             message = (
                 "Not all roots of the provided tree sequence are at the time expected "
@@ -1226,7 +1227,7 @@ def annotate_tables(
         tables.reference_sequence.data = reference_sequence
 
 
-def next_slim_mutation_id(ts):
+def next_slim_mutation_id(ts, ts_metadata=None):
     """
     Returns the next unused SLiM mutation ID for this tree sequence. This is useful
     because if you want to add more mutations to your SLiM tree sequence using
@@ -1234,23 +1235,50 @@ def next_slim_mutation_id(ts):
     `next_id` in your :class:`msprime.SLiMv6MutationModel` to be larger than any
     existing mutation IDs. Setting `next_id` equal to the output of this
     function will allow the mutated tree sequence to be read in by SLiM.
-    To do this, recall that the `slim_ids` attribute of each mutation's metadata
-    is a list of SLiM mutation IDs; this function just parses all these metadata entries
-    and returns one larger than the largest integer found.
+
+    To do this, this function returns one larger than the largest integer found in
+    either the keys of ``SLiM_mutation_list`` in top-level metadata,
+    or in the `slim_ids` attribute of mutations metadata.
     """
     max_id = -1
-    if ts.num_mutations > 0:
+    if ts.tables.mutations.metadata_schema == slim_metadata_schemas["mutation"]:
+        # for speed, we'll not actually unpack the metadata, using the fact that metadata
+        # is just a collection of lists of int64s
+        max_id = max(
+            max_id,
+            np.max(
+                np.frombuffer(ts.tables.mutations.metadata, dtype="int64"), initial=-1
+            ),
+        )
+    else:
         try:
             max_id = functools.reduce(
                 max,
                 (x for mut in ts.mutations() for x in mut.metadata["slim_ids"]),
                 -1,
             )
-        except TypeError:
+        except:
             raise ValueError(
                 "The mutation metadata in this tree sequence is not in proper format."
             )
-    return max_id + 1
+    if ts_metadata is None:
+        ts_metadata = ts.metadata
+    try:
+        mdl = ts_metadata["SLiM_mutation_list"]
+    except:
+        raise ValueError(
+            "Top-level metadata not in the proper format: "
+            "do you need to run pyslim.add_mutation_metadata?"
+        )
+    max_id = max(
+        max_id,
+        functools.reduce(
+            max,
+            [x["mutation_id"] for x in mdl],
+            -1,
+        ),
+    )
+    return int(max_id + 1)
 
 
 def _annotate_nodes_individuals(tables, age, num_chromosomes=1, num_traits=1):

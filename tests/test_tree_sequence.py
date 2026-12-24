@@ -143,7 +143,65 @@ class TestNextMutationID(tests.PyslimTestCase):
                 max_mt_id = max(all_mt_ids)
             else:
                 max_mt_id = -1
+            ml = ts.metadata["SLiM_mutation_list"]
+            max_mt_id = max(max_mt_id, max([md["mutation_id"] for md in ml], default=-1))
             assert max_mt_id + 1 == pyslim.next_slim_mutation_id(ts)
+
+    @pytest.mark.parametrize(
+        "recipe",
+        [arbitrary_recipe("adds_mutations")],
+        indirect=True,
+    )
+    def test_has_unreferenced(self, recipe):
+        for chrom, ts in recipe["ts"].items():
+            t = ts.dump_tables()
+            md = t.metadata
+            ml = md["SLiM_mutation_list"]
+            max_id = max([x["mutation_id"] for x in ml])
+            new_max_id = 2 * max_id
+            mde = pyslim.default_slim_metadata("mutation_list_entry")
+            mde["mutation_id"] = new_max_id
+            ml.append(mde)
+            t.metadata = md
+            ts = t.tree_sequence()
+            assert ts.metadata["SLiM_mutation_list"][-1]["mutation_id"] == new_max_id
+            assert pyslim.next_slim_mutation_id(ts) == new_max_id + 1
+
+    @pytest.mark.parametrize(
+        "recipe",
+        [arbitrary_recipe("adds_mutations")],
+        indirect=True,
+    )
+    def test_ts_metadata(self, recipe):
+        for chrom, ts in recipe["ts"].items():
+            ts_metadata = ts.metadata
+            max_id1 = pyslim.next_slim_mutation_id(ts)
+            max_id2 = pyslim.next_slim_mutation_id(ts, ts_metadata=ts_metadata)
+            assert max_id1 == max_id2
+
+    @pytest.mark.parametrize(
+        "recipe",
+        [arbitrary_recipe("adds_mutations")],
+        indirect=True,
+    )
+    def test_ts_metadata_no_muts(self, recipe):
+        ts = pyslim.annotate(
+            msprime.sim_ancestry(4),
+            model_type="WF",
+            tick=1,
+        )
+        assert ts.num_mutations == 0
+        assert pyslim.next_slim_mutation_id(ts) == 0
+        t = ts.dump_tables()
+        md = t.metadata
+        mdl = md["SLiM_mutation_list"]
+        mde = pyslim.default_slim_metadata("mutation_list_entry")
+        max_id = 100
+        mde["mutation_id"] = max_id
+        mdl.append(mde)
+        t.metadata = md
+        ts = t.tree_sequence()
+        assert pyslim.next_slim_mutation_id(ts) == max_id + 1
 
     @pytest.mark.parametrize(
         "recipe",
@@ -204,19 +262,28 @@ class TestNextMutationID(tests.PyslimTestCase):
                 assert k in mut_info
                 assert omut_info[k] == mut_info[k]
 
-    def test_invalid_derived_state(self):
+    def test_invalid_metadata(self):
         ts = msprime.sim_ancestry(
             4,
             sequence_length=10,
             population_size=10,
             random_seed=10,
         )
+        with pytest.raises(ValueError, match="Top-level metadata not in"):
+            pyslim.next_slim_mutation_id(ts)
         mts = msprime.sim_mutations(
             ts,
             model="jc69",
             rate=0.5,
             random_seed=23,
         )
+        assert mts.num_mutations > 0
+        t = mts.dump_tables()
+        t.mutations.clear()
+        t.mutations.metadata_schema = tskit.MetadataSchema.permissive_json()
+        for m in mts.mutations():
+            t.mutations.append(m.replace(metadata={"foo": "abc" * int(m.id)}))
+        mts = t.tree_sequence()
         with pytest.raises(ValueError, match="not in proper format"):
             pyslim.next_slim_mutation_id(mts)
 
